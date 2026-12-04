@@ -1,0 +1,30 @@
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8741:8741"
+    environment:
+      XUNJI_OPENAI_BASE_URL: ${XUNJI_OPENAI_BASE_URL:-http://host.docker.internal:11434/v1}
+      XUNJI_OPENAI_API_KEY: ${XUNJI_OPENAI_API_KEY:-ollama}
+      XUNJI_OPENAI_MODEL: ${XUNJI_OPENAI_MODEL:-qwen2.5:7b}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8741/api/health')",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "4178:4178"
+    depends_on:
+      backend:
+        condition: service_healthy

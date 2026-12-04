@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>循迹 · Agent 模块演示</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --card: #fff;
+      --line: #d5dbe3;
+      --text: #0f172a;
+      --muted: #64748b;
+      --blue: #2563eb;
+      --blue-soft: #dbeafe;
+      --blue-border: #3b82f6;
+      --sidebar: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      color: var(--text);
+      background: #fff;
+      overflow: hidden;
+    }
+    .app { display: flex; flex-direction: column; height: 100%; }
+    header {
+      height: 56px; display: flex; align-items: center; gap: 12px;
+      padding: 0 16px; border-bottom: 1px solid #e8edf3; flex-shrink: 0;
+    }
+    .logo {
+      width: 28px; height: 28px; border-radius: 8px; background: var(--blue);
+      color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 14px;
+    }
+    .brand { font-weight: 700; font-size: 16px; }
+    .brand small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; margin-top: -1px; }
+    .spacer { flex: 1; }
+    .btn {
+      border: 0; border-radius: 8px; padding: 8px 14px; font-size: 13px;
+      cursor: pointer; font-family: inherit;
+    }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-ghost { background: #fff; color: var(--text); border: 1px solid #dbe1ea; }
+    .btn-ghost:hover { background: #f8fafc; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .shell { flex: 1; display: grid; grid-template-columns: 228px 1fr 300px; min-height: 0; }
+    aside, .panel { background: var(--sidebar); }
+    aside { border-right: 1px solid #e8edf3; padding: 16px 14px; overflow: auto; }
+    .panel { border-left: 1px solid #e8edf3; padding: 18px 18px 24px; overflow: auto; }
+    .kicker { font-size: 11px; color: var(--muted); margin: 0 0 6px; }
+    aside h2 { font-size: 16px; margin: 0 0 14px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 8px; font-size: 13px; color: #334155;
+    }
+    .nav-item.active { background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.6; margin-top: 16px; }
+    .hint b { color: #334155; font-weight: 600; }
+    .canvas-wrap { position: relative; background: var(--bg); min-width: 0; }
+    .canvas {
+      position: absolute; inset: 0;
+      background-image: radial-gradient(#d5dbe3 1.1px, transparent 1.1px);
+      background-size: 18px 18px;
+      overflow: hidden;
+    }
+    svg.edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .node {
+      position: absolute; width: 148px; min-height: 52px;
+      background: var(--card); border: 1px solid #d7dee8; border-radius: 12px;
+      padding: 8px 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+      transition: box-shadow .25s, border-color .25s, background .25s, transform .25s;
+    }
+    .node .name { font-size: 12.5px; font-weight: 650; }
+    .node .desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .node .tag {
+      display: none; margin-top: 4px; font-size: 10px; color: var(--blue); font-weight: 600;
+    }
+    .node.ext { border-style: dashed; color: #475569; background: #fafbfc; }
+    .node.active {
+      border-color: var(--blue-border); background: #eff6ff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .16), 0 8px 18px rgba(37, 99, 235, .08);
+      transform: translateY(-1px);
+    }
+    .node.done { border-color: #93c5fd; background: #f8fbff; }
+    .node.done .tag { display: block; }
+    .node.active .tag { display: block; }
+    .toolbar {
+      position: absolute; top: 14px; left: 14px; z-index: 3;
+      display: flex; gap: 8px; align-items: center;
+    }
+    .step-chip {
+      background: #0f172a; color: #fff; border-radius: 8px;
+      padding: 8px 10px; font-size: 12px;
+    }
+    .panel h3 { margin: 0 0 8px; font-size: 18px; }
+    .panel .lead { font-size: 13px; color: #334155; line-height: 1.65; margin: 0 0 16px; }
+    .box {
+      background: #f8fafc; border: 1px solid #e8edf3; border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 10px; font-size: 12px; line-height: 1.6;
+    }
+    .box .lab { color: var(--muted); font-size: 11px; margin-bottom: 2px; }
+    .trace { margin-top: 8px; }
+    .round { font-size: 12px; padding: 8px 0; border-bottom: 1px solid #eef2f6; }
+    .round:last-child { border-bottom: 0; }
+    .round b { display: block; margin-bottom: 4px; }
+    .idle { color: var(--muted); font-size: 13px; line-height: 1.65; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="logo">循</div>
+      <div class="brand">循迹<small>Agent 模块演示</small></div>
+      <div class="spacer"></div>
+      <button class="btn btn-ghost" id="btnPrev" disabled>上一步</button>
+      <button class="btn btn-ghost" id="btnNext">下一步</button>
+      <button class="btn btn-primary" id="btnPlay">开始演示</button>
+    </header>
+    <div class="shell">
+      <aside>
+        <p class="kicker">当前演示</p>
+        <h2>Agent 循环</h2>
+        <div class="nav-item active">架构演示</div>
+        <p class="hint">
+          用一道题把内部模块跑一遍：<b>12 * 8 + 3 等于多少？</b><br/><br/>
+          点「开始演示」后，会按 Runtime 的循环依次点亮模块：先决策，再调用计算器，把观察写回状态，最后给出答案。
+        </p>
+      </aside>
+      <div class="canvas-wrap">
+        <div class="canvas" id="canvas">
+          <div class="toolbar">
+            <span class="step-chip" id="stepChip">准备开始</span>
+          </div>
+          <svg class="edges" id="edges"></svg>
+        </div>
+      </div>
+      <aside class="panel" id="panel">
+        <p class="kicker">说明</p>
+        <h3>看一次 Agent 怎么协作</h3>
+        <p class="lead">这是教学演示：模块图按「各模块如何协作」排好，运行时会按真实内核的顺序走动。颜色方案先不加，只用高亮表示当前走到哪。</p>
+        <div class="idle">点左上角或顶部的「开始演示」。也可以用「下一步」自己点着看。</div>
+      </aside>
+    </div>
+  </div>
+<script>
+const nodes = [
+  { id: "planner", name: "Planner 规划", desc: "扩展：拆分目标", x: 430, y: 78, ext: true },
+  { id: "input", name: "Input 输入", desc: "送入目标和约束", x: 230, y: 168 },
+  { id: "runtime", name: "Runtime 运行时", desc: "调度每一轮循环", x: 430, y: 168 },
+  { id: "output", name: "Output 输出", desc: "交出回答和状态", x: 630, y: 168 },
+  { id: "prompt", name: "Prompt 提示", desc: "规定应该怎么答", x: 40, y: 278 },
+  { id: "state", name: "State 状态", desc: "记下这次任务进度", x: 250, y: 286 },
+  { id: "decision", name: "Decision 决策", desc: "决定行动或结束", x: 460, y: 286 },
+  { id: "executor", name: "Executor 执行器", desc: "执行选定的行动", x: 670, y: 286 },
+  { id: "history", name: "History 历史", desc: "已经发生的事", x: 40, y: 388 },
+  { id: "context", name: "Context 上下文", desc: "拼出本轮模型输入", x: 250, y: 410 },
+  { id: "tools", name: "工具 / 注册表", desc: "工具定义与查找", x: 490, y: 418 },
+  { id: "env", name: "Environment 环境", desc: "工具接触的外部世界", x: 700, y: 418 },
+  { id: "memory", name: "Memory 长期记忆", desc: "跨任务长期记忆", x: 40, y: 500 },
+  { id: "checkpoint", name: "Checkpoint 检查点", desc: "扩展：保存状态", x: 250, y: 528, ext: true },
+  { id: "policy", name: "Context Policy", desc: "扩展：裁剪上下文", x: 460, y: 528, ext: true },
+];
+
+const edges = [
+  ["input", "runtime", "目标"],
+  ["runtime", "output", "最终回答"],
+  ["planner", "runtime", "规划"],
+  ["runtime", "state", "读写"],
+  ["state", "decision", "状态快照"],
+  ["decision", "executor", "Action / Finish"],
+  ["executor", "state", "观察写回"],
+  ["prompt", "context", "怎么答"],
+  ["history", "context", "已发生"],
+  ["memory", "context", "检索"],
+  ["context", "decision", "模型输入"],
+  ["tools", "decision", "工具定义"],
+  ["executor", "tools", "调用"],
+  ["tools", "env", "工具实现"],
+  ["checkpoint", "state", ""],
+  ["policy", "context", "裁剪"],
+];
+
+const steps = [
+  {
+    title: "准备开始",
+    chip: "准备开始",
+    active: [],
+    done: [],
+    body: `<p class="lead">题目是「12 * 8 + 3 等于多少？」。接下来会按内核循环走一遍，不改模块颜色，只用高亮表示当前步骤。</p><div class="idle">点「开始演示」或「下一步」。</div>`
+  },
+  {
+    title: "Input 送入任务",
+    chip: "1 / 9  输入任务",
+    active: ["input"],
+    done: [],
+    body: `<p class="lead">用户目标和约束从 Input 交给 Runtime，开始这次任务。</p>
+      <div class="box"><div class="lab">本轮交换</div>目标：12 * 8 + 3 等于多少？</div>`
+  },
+  {
+    title: "Runtime 初始化 State",
+    chip: "2 / 9  初始化状态",
+    active: ["runtime", "state"],
+    done: ["input"],
+    body: `<p class="lead">Runtime 建立这次任务的状态：记下目标，步数从 0 开始，标记为运行中。</p>
+      <div class="box"><div class="lab">State 里现在有什么</div>目标已保存；还没有行动，也没有观察。</div>`
+  },
+  {
+    title: "组装本轮模型输入",
+    chip: "3 / 9  准备上下文",
+    active: ["prompt", "history", "context", "tools", "decision"],
+    done: ["input", "runtime", "state"],
+    body: `<p class="lead">Decision 要做决定前，Context 先组装输入：Prompt 给出回答要求，History 带上已发生的事，注册表提供可用工具说明。Memory 这次没有用到。</p>
+      <div class="box"><div class="lab">模型看到的材料</div>指令：用工具完成计算，再给出最终答案。<br/>工具定义：calculator(expression)<br/>历史：用户问了「12 * 8 + 3 等于多少？」</div>`
+  },
+  {
+    title: "Decision：先行动",
+    chip: "4 / 9  第 1 轮决策",
+    active: ["decision", "runtime"],
+    done: ["input", "state", "prompt", "history", "context", "tools"],
+    body: `<p class="lead">Decision 判断还不能直接结束，要先调用计算器。它只选择行动，自己不执行工具。</p>
+      <div class="box"><div class="lab">思考</div>这是一道算术题，应该调用 calculator。</div>
+      <div class="box"><div class="lab">Action</div>calculator({ expression: "12*8+3" })</div>`
+  },
+  {
+    title: "Executor 调用工具",
+    chip: "5 / 9  执行行动",
+    active: ["executor", "tools", "env"],
+    done: ["input", "runtime", "state", "prompt", "history", "context", "decision"],
+    body: `<p class="lead">Runtime 把 Action 交给 Executor。Dispatcher 按名称找到 calculator，在 Environment 里算出结果，再包装成观察返回。</p>
+      <div class="box"><div class="lab">观察</div>12*8+3 = 99</div>`
+  },
+  {
+    title: "观察写回 State",
+    chip: "6 / 9  更新状态",
+    active: ["runtime", "state"],
+    done: ["input", "prompt", "history", "context", "decision", "executor", "tools", "env"],
+    body: `<p class="lead">Runtime 把这次行动和观察写回 State，步数加一。下一轮决策会读到这份新快照。</p>
+      <div class="box"><div class="lab">State 更新</div>已调用 calculator；观察是 99；任务仍在运行。</div>`
+  },
+  {
+    title: "Decision：可以结束",
+    chip: "7 / 9  第 2 轮决策",
+    active: ["context", "decision", "runtime"],
+    done: ["input", "state", "prompt", "history", "tools", "executor", "env"],
+    body: `<p class="lead">Context 把上一轮观察拼进输入。Decision 已经有结果，返回 Finish，不再调用工具。</p>
+      <div class="box"><div class="lab">思考</div>已经得到 99，可以给出最终答案。</div>
+      <div class="box"><div class="lab">Finish</div>计算结果是 99。</div>`
+  },
+  {
+    title: "Output 交出结果",
+    chip: "8 / 9  输出",
+    active: ["runtime", "output"],
+    done: ["input", "state", "prompt", "history", "context", "decision", "executor", "tools", "env"],
+    body: `<p class="lead">Runtime 收到 Finish，记录最终状态，退出循环，由 Output 返回任务结果。</p>
+      <div class="box"><div class="lab">最终输出</div>计算结果是 99。</div>`
+  },
+  {
+    title: "演示完成",
+    chip: "完成",
+    active: [],
+    done: ["input", "runtime", "output", "state", "prompt", "history", "context", "decision", "executor", "tools", "env"],
+    body: `<p class="lead">一次完整循环走完了。虚线里的 Planner、Checkpoint、Context Policy 是扩展点，这次没有进入循环。</p>
+      <div class="trace">
+        <div class="round"><b>第 1 轮</b>思考：需要计算。<br/>行动：calculator("12*8+3")<br/>观察：12*8+3 = 99</div>
+        <div class="round"><b>第 2 轮</b>思考：已有结果。<br/>结束：计算结果是 99。</div>
+      </div>`
+  }
+];
+
+const canvas = document.getElementById("canvas");
+const edgesSvg = document.getElementById("edges");
+const panel = document.getElementById("panel");
+const chip = document.getElementById("stepChip");
+const btnPlay = document.getElementById("btnPlay");
+const btnPrev = document.getElementById("btnPrev");
+const btnNext = document.getElementById("btnNext");
+const W = 148, H = 54;
+let index = 0, timer = null, playing = false;
+const elMap = {};
+
+function center(n) {
+  return { x: n.x + W / 2, y: n.y + 26 };
+}
+
+function draw() {
+  nodes.forEach(n => {
+    const div = document.createElement("div");
+    div.className = "node" + (n.ext ? " ext" : "");
+    div.id = "node-" + n.id;
+    div.style.left = n.x + "px";
+    div.style.top = n.y + "px";
+    div.innerHTML = `<div class="name">${n.name}</div><div class="desc">${n.desc}</div><div class="tag">本轮参与</div>`;
+    canvas.appendChild(div);
+    elMap[n.id] = div;
+  });
+  requestAnimationFrame(drawEdges);
+}
+
+function drawEdges() {
+  const r = canvas.getBoundingClientRect();
+  edgesSvg.setAttribute("viewBox", `0 0 ${r.width} ${r.height}`);
+  edgesSvg.innerHTML = "";
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  edges.forEach(([a, b, label]) => {
+    const A = center(byId[a]), B = center(byId[b]);
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    const midX = (A.x + B.x) / 2, midY = (A.y + B.y) / 2;
+    path.setAttribute("d", `M ${A.x} ${A.y} C ${midX} ${A.y}, ${midX} ${B.y}, ${B.x} ${B.y}`);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "#cbd5e1");
+    path.setAttribute("stroke-width", "1.4");
+    const ext = byId[a].ext || byId[b].ext;
+    if (ext) path.setAttribute("stroke-dasharray", "5 4");
+    path.dataset.edge = a + "-" + b;
+    edgesSvg.appendChild(path);
+    if (label) {
+      const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      t.setAttribute("x", midX);
+      t.setAttribute("y", midY - 6);
+      t.setAttribute("text-anchor", "middle");
+      t.setAttribute("fill", "#94a3b8");
+      t.setAttribute("font-size", "10");
+      t.textContent = label;
+      edgesSvg.appendChild(t);
+    }
+  });
+}
+
+function renderStep() {
+  const s = steps[index];
+  chip.textContent = s.chip;
+  nodes.forEach(n => {
+    const el = elMap[n.id];
+    el.classList.toggle("active", s.active.includes(n.id));
+    el.classList.toggle("done", s.done.includes(n.id));
+  });
+  panel.innerHTML = `<p class="kicker">第 ${index} 步，共 ${steps.length - 1} 步</p><h3>${s.title}</h3>${s.body}`;
+  if (index === 0) {
+    panel.innerHTML = `<p class="kicker">说明</p><h3>${s.title}</h3>${s.body}`;
+  }
+  btnPrev.disabled = index === 0;
+  btnNext.disabled = index === steps.length - 1 && !playing;
+  btnNext.disabled = index === steps.length - 1;
+  btnPlay.textContent = playing ? "暂停" : (index === 0 || index === steps.length - 1 ? "开始演示" : "继续演示");
+}
+
+function stop() {
+  playing = false;
+  if (timer) { clearTimeout(timer); timer = null; }
+  renderStep();
+}
+
+function playFromHere() {
+  playing = true;
+  renderStep();
+  const tick = () => {
+    if (!playing) return;
+    if (index >= steps.length - 1) { playing = false; renderStep(); return; }
+    index += 1;
+    renderStep();
+    if (index < steps.length - 1) timer = setTimeout(tick, 2200);
+    else { playing = false; renderStep(); }
+  };
+  timer = setTimeout(tick, 2200);
+}
+
+btnPlay.onclick = () => {
+  if (playing) { stop(); return; }
+  if (index === steps.length - 1) index = 0;
+  if (index === 0) { index = 1; }
+  playFromHere();
+};
+btnNext.onclick = () => { stop(); if (index < steps.length - 1) { index += 1; renderStep(); } };
+btnPrev.onclick = () => { stop(); if (index > 0) { index -= 1; renderStep(); } };
+
+window.addEventListener("resize", drawEdges);
+draw();
+renderStep();
+</script>
+</body>
+</html>

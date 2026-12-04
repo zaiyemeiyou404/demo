@@ -1,0 +1,143 @@
+"""Chinese explanation of how the kernel modules collaborate. The UI renders this."""
+
+
+def architecture_catalog() -> dict[str, object]:
+    return {
+        "title": "Agent 模块架构：各模块如何协作",
+        "intro": (
+            "一次 Agent 运行由 Runtime 调度。它读 State，请 Decision 决定 Action 或 Finish；"
+            "如果是 Action，Executor 经 Dispatcher 调用工具，工具再触达 Environment，观察写回 State。"
+            "模型决策不执行工具：它只看 Context 组装好的说明、历史和工具定义。"
+        ),
+        "modules": [
+            {
+                "id": "input",
+                "name": "Input 输入",
+                "optional": False,
+                "summary": "把这一次任务交给 Runtime。",
+                "receives": "任务目标、要求、约束。",
+                "returns": "一份 TaskInput，Runtime 用它初始化 State。",
+            },
+            {
+                "id": "runtime",
+                "name": "Runtime 运行时",
+                "optional": False,
+                "summary": "调度每一轮循环，并负责写 State。",
+                "receives": "任务输入，以及每轮读到的 State。",
+                "returns": "下一轮循环，或带最终回答和状态的 Output。步数用尽或严重错误时停止。",
+            },
+            {
+                "id": "state",
+                "name": "State 状态",
+                "optional": False,
+                "summary": "只记住这一次任务的进度。",
+                "receives": "目标、决策、工具观察。",
+                "returns": "给 Decision 的状态快照，给 History 的同一份历史。",
+            },
+            {
+                "id": "decision",
+                "name": "Decision 决策",
+                "optional": False,
+                "summary": "决定这一轮是行动还是结束。",
+                "receives": "State 快照。模型决策还要 Context 和工具定义。",
+                "returns": "Action 或 Finish。它不执行工具。规则决策和模型决策共用这个接口。",
+            },
+            {
+                "id": "executor",
+                "name": "Executor 执行器",
+                "optional": False,
+                "summary": "执行 Decision 选定的行动。",
+                "receives": "一个 Action。",
+                "returns": "执行结果。工具行动先交给 Dispatcher：按名称查找、检查参数、调用并包装。",
+            },
+            {
+                "id": "prompt",
+                "name": "Prompt 提示",
+                "optional": False,
+                "summary": "规定这一轮应该怎么答。",
+                "receives": "任务要求、约束，以及当前步数。",
+                "returns": "行为说明。已经发生的事不放在这里。",
+            },
+            {
+                "id": "history",
+                "name": "History 历史",
+                "optional": False,
+                "summary": "查看已经发生的事。",
+                "receives": "Runtime 写进 State.history 的思考、行动和观察。",
+                "returns": "一份快照给 Context。这不是第二份存储。",
+            },
+            {
+                "id": "context",
+                "name": "Context 上下文",
+                "optional": False,
+                "summary": "拼出这一轮的模型输入。",
+                "receives": "Prompt 的说明、History 的快照、可选的长期记忆。",
+                "returns": "消息列表。组装时不修改 State。",
+            },
+            {
+                "id": "memory",
+                "name": "Memory 长期记忆",
+                "optional": False,
+                "summary": "跨任务记住和检索。",
+                "receives": "检索词，或要保存的结论。",
+                "returns": "命中的记忆。它和这次任务的 State 分开。",
+            },
+            {
+                "id": "registry",
+                "name": "工具 / 注册表",
+                "optional": False,
+                "summary": "登记工具，并提供定义与查找。",
+                "receives": "启动时注册的工具。",
+                "returns": "给 Decision 的工具定义，给 Dispatcher 的按名查找。",
+            },
+            {
+                "id": "environment",
+                "name": "Environment 环境",
+                "optional": False,
+                "summary": "工具真正接触的外部世界。",
+                "receives": "工具调用，例如算式、时间或文本。",
+                "returns": "外部环境的结果，再包成观察。",
+            },
+            {
+                "id": "output",
+                "name": "Output 输出",
+                "optional": False,
+                "summary": "把结果交出去。",
+                "receives": "最终回答和任务状态。",
+                "returns": "给学生和画布上的结束节点。",
+            },
+            {
+                "id": "planner",
+                "name": "Planner 规划",
+                "optional": True,
+                "summary": "扩展点：把大目标拆成步骤。",
+                "receives": "任务目标。",
+                "returns": "步骤列表。当前循环还不会调用它。",
+            },
+            {
+                "id": "checkpoint",
+                "name": "Checkpoint 检查点",
+                "optional": True,
+                "summary": "扩展点：把 State 存下来再恢复。",
+                "receives": "一份 State。",
+                "returns": "检查点编号。Runtime 还没有接上它。",
+            },
+            {
+                "id": "context_policy",
+                "name": "Context Policy",
+                "optional": True,
+                "summary": "扩展点：压缩或截断模型输入。",
+                "receives": "Context 拼好的消息。",
+                "returns": "裁剪后的消息。现在原样通过。",
+            },
+        ],
+        "flows": [
+            "Input 把目标交给 Runtime",
+            "Runtime 读取 State，再调用 Decision",
+            "模型决策先向 Context 要本轮输入；Context 读取 Prompt、History，并检索 Memory",
+            "Decision 从 Registry 拿到工具定义，返回 Action 或 Finish",
+            "Action 进入 Executor，Dispatcher 查找并调用工具，工具访问 Environment",
+            "观察写回 State，Runtime 进入下一轮",
+            "Finish 成为 Output：最终回答和任务状态",
+        ],
+    }

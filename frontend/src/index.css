@@ -1,0 +1,139 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-ink: #101828;
+  --color-muted: #667085;
+  --color-subtle: #98a2b3;
+  --color-line: #eaecf0;
+  --color-line-strong: #d0d5dd;
+  --color-paper: #f2f4f7;
+  --color-paper-2: #f9fafb;
+  --color-card: #ffffff;
+  --color-accent: #155eef;
+  --color-accent-soft: #eff4ff;
+  --color-indigo: #6938ef;
+  --color-teal: #0e9384;
+  --color-green: #079455;
+  --color-orange: #dc6803;
+  --color-rose: #d92d20;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: #f2f4f7;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11";
+  }
+
+  ::selection {
+    background: #d1e0ff;
+  }
+}
+
+@keyframes xunji-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(21 94 239 / 0.28);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgb(21 94 239 / 0);
+  }
+}
+
+.studio-node.is-running {
+  animation: xunji-pulse 1.6s ease-out infinite;
+}
+
+.react-flow {
+  background: #f2f4f7;
+}
+
+.react-flow__controls {
+  overflow: hidden;
+  border: 1px solid #eaecf0;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgb(16 24 40 / 0.08);
+}
+
+.react-flow__controls-button {
+  width: 28px;
+  height: 28px;
+  background: #fff;
+  border-bottom-color: #eaecf0;
+  fill: #344054;
+}
+
+.react-flow__controls-button:hover {
+  background: #f9fafb;
+}
+
+.react-flow__minimap {
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.92);
+  border: 1px solid #eaecf0;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgb(16 24 40 / 0.06);
+}
+
+.react-flow__attribution {
+  background: transparent;
+  color: #98a2b3;
+}
+
+.react-flow__edge-path {
+  stroke-linecap: round;
+}
+
+.react-flow__handle {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  background: #98a2b3;
+}
+
+.react-flow__handle.arch-handle {
+  width: 6px;
+  height: 6px;
+  min-width: 6px;
+  min-height: 6px;
+  border: none;
+  background: transparent;
+  opacity: 0;
+}
+
+.react-flow__handle.plus-handle {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #155eef;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.16);
+}
+
+.react-flow__handle.plus-handle::after {
+  content: "+";
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+@media (max-width: 1023px) {
+  .react-flow,
+  .react-flow__renderer,
+  .react-flow__pane {
+    touch-action: pan-y !important;
+  }
+}
